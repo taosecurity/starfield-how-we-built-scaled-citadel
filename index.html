@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How We Built Visit the Scaled Citadel</title>
+<meta name="description" content="How a large Starfield mod, a copy of the Scaled Citadel, was designed, built, tested and released by a modder and an AI agent with the public modding tools, with the screenshots, level maps and mistakes.">
+<style>
+:root {
+  --bg: #f5f6f8; --surface: #ffffff; --panel2: #edf0f5; --fg: #1b2130; --muted: #5b6476; --line: #dce0e8; --accent: #2f56c9;
+  --side: #141925; --side-text: #c9cfdb; --side-muted: #7f889b; --side-hover: #232a3a;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --mono: ui-monospace, Consolas, monospace;
+  --tint-s: 70%; --tint-l: 95%; --tint-bd-s: 45%; --tint-bd-l: 85%; --tint-th-s: 55%; --tint-th-l: 90%;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #10131a; --surface: #181c25; --panel2: #232836; --fg: #e3e7ef; --muted: #9aa3b5; --line: #2c3240; --accent: #8ea6ff;
+  --side: #0b0e14; --side-text: #aab2c2; --side-muted: #6c7588; --side-hover: #1a1f2b;
+  --tint-s: 28%; --tint-l: 14%; --tint-bd-s: 25%; --tint-bd-l: 24%; --tint-th-s: 25%; --tint-th-l: 20%; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #10131a; --surface: #181c25; --panel2: #232836; --fg: #e3e7ef; --muted: #9aa3b5; --line: #2c3240; --accent: #8ea6ff;
+  --side: #0b0e14; --side-text: #aab2c2; --side-muted: #6c7588; --side-hover: #1a1f2b;
+  --tint-s: 28%; --tint-l: 14%; --tint-bd-s: 25%; --tint-bd-l: 24%; --tint-th-s: 25%; --tint-th-l: 20%; color-scheme: dark }
+
+
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.6 var(--body); }
+a { color: var(--accent); }
+[hidden] { display: none !important; }
+h1, h2, h3 { line-height: 1.2; text-wrap: balance; margin: 0; }
+h1 { font-size: 26px; font-weight: 650; }
+h2 { font-size: 21px; font-weight: 650; line-height: 1.3; }
+p { margin: 0; }
+li::marker { color: var(--muted); }
+
+
+.layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; align-items: start; }
+.toc { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--side); color: var(--side-text);
+  padding-block: 20px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: 12px; }
+.toc ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 1px; }
+.toc li.gap { margin-top: 10px; }
+.toc li.grp { margin: 14px 0 4px 10px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--side-muted); line-height: 1.3; }
+.toc a { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 4px; color: var(--side-text);
+  text-decoration: none; font-size: 14px; line-height: 1.3; }
+.toc a.sub { padding-left: 20px; }
+.toc a span { color: var(--side-muted); font: 12px var(--mono); }
+.toc a:hover, .toc a:focus-visible { background: var(--side-hover); color: #fff; }
+.toc a.active { background: rgba(255,255,255,.12); color: #fff; font-weight: 600; }
+.toc a.active:hover { background: rgba(255,255,255,.18); }
+.toc a.edge { box-shadow: inset 4px 0 0 hsl(var(--h) 30% 32%); }
+.toc a:focus-visible { outline: 2px solid #8ea6ff; outline-offset: 1px; }
+main { max-width: 100rem; display: grid; gap: 28px; min-width: 0;
+  padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header, section { display: grid; gap: 12px; min-width: 0; scroll-margin-top: 16px; }
+
+
+header p { color: var(--muted); }
+.eyebrow { font: 12.5px/1.3 var(--mono); color: var(--muted); letter-spacing: .02em; }
+.lede { font-size: 16px; }
+.byline { font-size: 14px; }
+
+
+section.cat { background: hsl(var(--h) var(--tint-s) var(--tint-l)); border: 1px solid hsl(var(--h) var(--tint-bd-s) var(--tint-bd-l));
+  border-radius: 14px; padding: 16px 18px 18px; }
+section.cat > h2 { font-size: 21px; padding-bottom: 6px; border-bottom: 1px solid hsl(var(--h) var(--tint-bd-s) var(--tint-bd-l)); }
+section.cat ul { margin: 0; padding-left: 1.25em; display: grid; gap: 6px; }
+section.cat th, section.cat td { border-bottom-color: hsl(var(--h) var(--tint-bd-s) var(--tint-bd-l)); }
+section.cat thead th { background: hsl(var(--h) var(--tint-th-s) var(--tint-th-l)); }
+section.cat code, section.cat pre { background: hsl(var(--h) var(--tint-th-s) var(--tint-th-l)); }
+section.cat pre code { background: none; }
+.card { background: var(--surface); border: 1px solid var(--line); border-top: 5px solid hsl(var(--h) 60% 62%);
+  border-radius: 10px; padding: 14px 16px; display: grid; gap: 10px; align-content: start; }
+
+
+section.news { --h: 25; }
+section.mods { --h: 350; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) section.mods {
+  --tint-s: 42%; --tint-l: 24%; --tint-bd-s: 38%; --tint-bd-l: 35%; } }
+:root[data-theme="dark"] section.mods { --tint-s: 42%; --tint-l: 24%; --tint-bd-s: 38%; --tint-bd-l: 35%; }
+
+
+footer { font-size: 12px; color: var(--muted); text-align: center; border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 4px; }
+
+
+@media (max-width: 860px) {
+  .layout { display: block; }
+  .toc { position: static; height: auto; padding: 14px 16px; }
+  .toc ul { display: flex; flex-wrap: wrap; gap: 4px; }
+  .toc li.gap { margin-top: 0; }
+  .toc li.grp { flex-basis: 100%; margin: 6px 0 0 2px; }
+  .toc a.sub { padding-left: 10px; }
+  h1 { font-size: 28px; }
+  section.cat { padding: 14px 12px 16px; }
+}
+
+
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+
+code { font: 13px var(--mono); background: var(--panel2); padding: 1px 4px; border-radius: 4px; }
+h3 { font-size: 17px; margin: 18px 0 6px; }
+.frame { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin: 12px 0; }
+table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; font-size: 13px; background: var(--panel2); }
+tr:last-child td { border-bottom: 0; }
+figure.shot { margin: 14px 0; }
+figure.shot img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+figure.shot figcaption, figure.flowfig figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; align-items: start; }
+.pair figure.shot { margin: 14px 0 0; }
+ol.steps li { margin: 4px 0; }
+ol.flow { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 22px 26px; }
+ol.flow li { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.45; }
+ol.flow li b { display: block; font-size: 14px; margin-bottom: 4px; }
+ol.flow li span { color: var(--muted); }
+ol.flow li:not(:last-child)::after { content: "\2192"; position: absolute; right: -20px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 16px; }
+figure.flowfig { margin: 14px 0; }
+.bars { display: grid; gap: 8px; margin-top: 10px; }
+.bar { display: grid; grid-template-columns: 96px minmax(120px, 1fr) minmax(0, 2fr); gap: 12px; align-items: center; font-size: 13px; }
+.bar .day { font: 13px var(--mono); }
+.bar .track { position: relative; height: 18px; background: var(--panel2); border-radius: 4px; }
+.bar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: hsl(300 30% 55%); border-radius: 4px; }
+.bar .n { position: absolute; left: 6px; top: 0; line-height: 18px; font-weight: 600; color: var(--text); }
+.bar .what { color: var(--muted); }
+@media (max-width: 860px) { ol.flow { grid-template-columns: 1fr; gap: 22px; }
+  ol.flow li:not(:last-child)::after { content: "\2193"; right: auto; left: 50%; top: auto; bottom: -21px; transform: translateX(-50%); }
+  .bar { grid-template-columns: 90px 1fr; } .bar .what { grid-column: 1 / -1; } }
+
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="Sections" data-spy="a.sec"><ul>
+  <li><a class="sec" href="#top">Top</a></li>
+  <li class="gap"><a class="sec edge" style="--h: 25" href="#news">What's new</a></li>
+  <li><a class="sec edge" style="--h: 215" href="#glance">At a glance</a></li>
+  <li><a class="sec edge" style="--h: 265" href="#idea">The idea and the rules</a></li>
+  <li><a class="sec edge" style="--h: 60" href="#tools">The tools</a></li>
+  <li class="grp">How it works</li>
+  <li><a class="sec edge" style="--h: 175" href="#copy">Building a copy</a></li>
+  <li><a class="sec edge" style="--h: 240" href="#choices">Design choices</a></li>
+  <li><a class="sec edge" style="--h: 120" href="#maps">The maps</a></li>
+  <li class="grp">The story</li>
+  <li><a class="sec edge" style="--h: 300" href="#days">Day by day</a></li>
+  <li><a class="sec edge" style="--h: 80" href="#door">The hidden door</a></li>
+  <li><a class="sec edge" style="--h: 200" href="#sealed">Doors to nowhere</a></li>
+  <li><a class="sec edge" style="--h: 320" href="#looter">The vanishing note</a></li>
+  <li><a class="sec edge" style="--h: 280" href="#pinnacle">The Pinnacle Park lift</a></li>
+  <li><a class="sec edge" style="--h: 160" href="#bugs">Other bugs</a></li>
+  <li class="grp">Testing and release</li>
+  <li><a class="sec edge" style="--h: 230" href="#testing">How we tested</a></li>
+  <li><a class="sec edge" style="--h: 100" href="#release">Release</a></li>
+  <li class="grp">Judging it</li>
+  <li><a class="sec edge" style="--h: 190" href="#skeptic">For the skeptic</a></li>
+  <li><a class="sec edge" style="--h: 140" href="#yourself">Doing this yourself</a></li>
+  <li><a class="sec edge" style="--h: 260" href="#credits">Credits and links</a></li>
+</ul></nav>
+<main>
+<header id="top">
+  <p class="eyebrow">Visit the Scaled Citadel 0.7.0 &middot; Starfield 1.16.244 &middot; built 2026-11-15 to 2026-12-08 &middot; page 2026-12-08</p>
+  <h1>How We Built Visit the Scaled Citadel</h1>
+  <p class="lede">This is the story of one Starfield mod, from a request on 2026-11-15 to a release on 2026-12-08. A modder and an AI agent built a copy of the Scaled Citadel with the public modding tools. The page shows the design choices, the bugs, the tests and the mistakes, with the screenshots and maps that tell it.</p>
+  <p class="byline">By <a href="https://github.com/taosecurity" target="_blank" rel="noopener">Richard Bejtlich</a> and Claude, <a href="https://www.youtube.com/@RichardBejtlich" target="_blank" rel="noopener">Richard Presents Starfield Essentials</a> on YouTube</p>
+  <p class="byline">More Starfield tools and references are on the <a href="https://taosecurity.github.io/" target="_blank" rel="noopener">Richard Presents Development Hub</a>.</p>
+</header>
+
+<section id="richards-mods" class="cat mods" style="--h: 350">
+  <h2>Richard is modding</h2>
+  <ul>
+    <li>Try Richard's mods at <a href="https://creations.bethesda.net/en/starfield/all?author_displayname=taosecurity" target="_blank" rel="noopener">Creations</a> and <a href="https://www.nexusmods.com/profile/taosecurity/mods" target="_blank" rel="noopener">Nexus Mods</a>.</li>
+    <li>Need help with Richard's mods? Visit <a href="https://taosecurity.github.io/starfield-help-richard-help-you/" target="_blank" rel="noopener">Help Richard Help You</a>.</li>
+  </ul>
+</section>
+<section id="news" class="cat news" style="--h: 25">
+<h2>What's new</h2>
+<ul><li><strong>2026-12-08.</strong> This is the first version. It tells how Visit the Scaled Citadel 0.7.0 was built with an AI agent and the public modding tools, from the first idea on 2026-11-15 to the release on 2026-12-08, with the screenshots, the level maps and the mistakes.</li></ul>
+</section>
+
+<section id="glance" class="cat" style="--h: 215">
+<h2>At a glance</h2>
+<p><a href="https://www.nexusmods.com/starfield/mods/19072" target="_blank" rel="noopener">Visit the Scaled Citadel</a> is a Starfield mod that lets you visit the Scaled Citadel from Shattered
+Space before or after the story, in peace or in a fight. Richard Bejtlich had the idea and tested the builds in the
+game. Claude designed, coded, built and checked it with Richard's public modding tools. Claude is an AI agent from
+Anthropic that runs in Claude Code. This page tells how, with the mistakes left in.</p>
+<ul>
+<li><strong>The mod is a copy.</strong> The mod builds its own copy of all five Citadel levels beside the real one. The copy holds about 68,000 records, and Shattered Space's quests are never touched.</li>
+<li><strong>It took six days of work.</strong> The work ran from 2026-11-15 to 2026-12-08 and produced 35 versions. Richard tested 24 of the 31 test builds in the game, and then the final one.</li>
+<li><strong>The human steered.</strong> Richard made every design decision, measured every spot the data could not show, and found the idea that fixed the hardest bug.</li>
+<li><strong>The AI did the volume.</strong> Claude wrote a 2,700-line builder and seven scripts, ran the checks and read the logs and saves after each test.</li>
+<li><strong>It went wrong often.</strong> One bug took nine builds because Claude chased the wrong cause. The section For the skeptic lists the mistakes and who caught each one.</li>
+<li><strong>It is open.</strong> The source is on <a href="https://github.com/taosecurity/VisitTheScaledCitadel" target="_blank" rel="noopener">GitHub</a>, and a clean build of it writes the released plugin byte for byte.</li>
+</ul>
+<figure class="flowfig"><ol class="flow" aria-label="The build and test loop"><li><b>1. Richard asks.</b><span>Richard describes what he wants in plain words, or reports what he saw in the game.</span></li><li><b>2. Claude plans.</b><span>Claude reads the game's data with the tools and proposes a design. Richard picks.</span></li><li><b>3. Claude builds.</b><span>sf-mod-build runs the C# builder, compiles the scripts and zips the mod. Checks stop it on any broken link.</span></li><li><b>4. Richard plays.</b><span>Richard tests the build in the game with a test plan, screenshots and console readings.</span></li><li><b>5. The evidence returns.</b><span>The log collector packs the Papyrus log and a save, and Claude checks them.</span></li></ol><figcaption>Every version went around this loop. Richard's test of one build decided what the next build changed. Richard tested 25 builds in the game before the release.</figcaption></figure>
+</section>
+
+<section id="idea" class="cat" style="--h: 265">
+<h2>The idea and the rules</h2>
+<p>On 2026-11-15 Richard asked for a mod that lets the player visit the Scaled Citadel on arriving in Dazra. In
+Shattered Space the Citadel is a story location. You see it while fighting through it, and the story's end destroys
+it. A Reddit post by Segvirion had asked for the same thing: a chance to explore the Citadel at a leisurely pace.
+Richard's request ended with one firm line: "Do not break any Shattered Space quests."</p>
+<p>That line and Richard's standing rules for every mod shaped the whole design.</p>
+<ul>
+<li><strong>No edits to the game's records.</strong> The mod adds only records of its own. It never changes a record from Starfield or Shattered Space, so it can't conflict with other mods that do.</li>
+<li><strong>A copy, not a visit.</strong> The real Citadel's cells and the final quest stay exactly as they are. The player visits a copy reached by a hidden passage.</li>
+<li><strong>Shattered Space is required.</strong> Richard's rule was that players must own the expansion. The copy is built from its data and uses its models.</li>
+<li><strong>You can see what it does.</strong> Every script writes lines that start with VSC to the Papyrus log, and a Gameplay Option shows them on screen.</li>
+<li><strong>It works on consoles later.</strong> Every line the player sees is a Message record, because the debug pop-ups do nothing on Xbox and PlayStation.</li>
+<li><strong>Its records are easy to find.</strong> Every record the mod adds starts with BejVSC, so a modder can type that into the Creation Kit's filter and see them all.</li>
+<li><strong>Nothing is kept for old saves.</strong> During development the mod kept no compatibility with earlier builds. That choice comes back in the story of the Pinnacle Park lift.</li>
+</ul>
+</section>
+
+<section id="tools" class="cat" style="--h: 60">
+<h2>The tools</h2>
+<p>Claude worked through Richard's Public Modding Tools (PMT), which are free and open source. Each one did a part of
+the loop above.</p>
+<div class="frame"><table>
+<tr><th>Tool</th><th>What it did for this mod</th></tr>
+<tr><td><a href="https://github.com/taosecurity/sf-mod-check" target="_blank" rel="noopener">sf-mod-check</a></td><td>It read the game's data before any design: what each Citadel level holds, which doors lead where, which records are near a spot. It also checked every built plugin for gaps and every zip before release.</td></tr>
+<tr><td><a href="https://github.com/taosecurity/BuildKit" target="_blank" rel="noopener">BuildKit</a> and <a href="https://github.com/Mutagen-Modding/Mutagen" target="_blank" rel="noopener">Mutagen</a></td><td>The builder, a C# program, uses Mutagen to read the game's records and BuildKit to write the plugin the way the Creation Kit does, with fixed record IDs.</td></tr>
+<tr><td><a href="https://github.com/taosecurity/sf-mod-build" target="_blank" rel="noopener">sf-mod-build</a></td><td>It ran the whole build in one command: it compiled the scripts with the Creation Kit's own compiler, ran the builder, packed the archive, wrote the zip and checked it.</td></tr>
+<tr><td><a href="https://github.com/taosecurity/sf-papyrus-ref" target="_blank" rel="noopener">sf-papyrus-ref</a></td><td>It looked up each Papyrus function before Claude used it and checked the scripts for calls that don't work in a release.</td></tr>
+<tr><td><a href="https://github.com/taosecurity/sf-test-plan" target="_blank" rel="noopener">sf-test-plan</a></td><td>It turned each build's test plan into a page of checks that Richard ticked in the game. The plan grew from 19 checks to 128.</td></tr>
+<tr><td><a href="https://github.com/taosecurity/sf-log-collector" target="_blank" rel="noopener">sf-log-collector</a></td><td>After each session it packed the Papyrus log, crash logs and a save into one zip for Claude to read.</td></tr>
+<tr><td><a href="https://github.com/taosecurity/papyrus-log-check" target="_blank" rel="noopener">papyrus-log-check</a></td><td>It compared each log with the mod's rules, so every expected line came back as passed, failed or not seen.</td></tr>
+<tr><td><a href="https://github.com/taosecurity/sf-save-reader" target="_blank" rel="noopener">sf-save-reader</a> and <a href="https://github.com/taosecurity/sf-save-health" target="_blank" rel="noopener">sf-save-health</a></td><td>They read the saves. The save reader found the cause of the hardest bug.</td></tr>
+</table></div>
+<p>A few jobs had no public tool, so the mod's own code did them: the builder's checks that every level can be walked
+from its lift, a small script that decodes a saved position, and the map drawings below.</p>
+</section>
+
+<section id="copy" class="cat" style="--h: 175">
+<h2>Building a copy</h2>
+<p>The biggest choice came first: how do you copy five levels of a game location?</p>
+<ul>
+<li><strong>A program, not the editor.</strong> Claude wrote a C# builder that reads Shattered Space's data and copies each level's cell and objects into the mod's own cells with new IDs. The released plugin holds 68,011 records. No document records this as a decision with options weighed. It is our reading that a copy this size must be repeatable and checkable, which a program gives and hand work in the Creation Kit does not.</li>
+<li><strong>The builder refuses to break the story.</strong> It stops the build if any copied object still points at the real Citadel's cells, objects or quests. It caught two links to the real front door in the first build.</li>
+<li><strong>It copies the calm moment.</strong> The game switches the Citadel's rooms between story phases (normal, escape, descent and the aftermath) with hidden markers. The copy keeps the normal phase and drops the rest, with its red lights, Vortex fields and corpses.</li>
+<li><strong>It filters by layer.</strong> Vortex, encounter, trigger and corpse layers are dropped. The first copy of the Main Level kept 21,159 of its 23,789 objects.</li>
+<li><strong>Tests added rules.</strong> Every Vortex wall went after one hurt Richard (168 in all). Red security doors that only a lockdown computer opened became ordinary doors. The copied computers were rebuilt without the commands that could advance the real story.</li>
+<li><strong>Records keep their numbers.</strong> A lock file fixes the ID of each of the mod's 199 named records, and copied objects are numbered by their place in their level. A rebuild therefore keeps every ID, which mattered on a day of twenty-one builds.</li>
+</ul>
+</section>
+
+<section id="choices" class="cat" style="--h: 240">
+<h2>Design choices</h2>
+<p>Each feature below records what was chosen, what else was tried and why. Most choices were Richard's, made after
+Claude laid out the options.</p>
+<h3>Getting in</h3>
+<ul>
+<li><strong>A note, a shrine and a quest.</strong> A Pilgrim's Note starts the quest The Hidden Passage. At first it went straight into the inventory. Richard asked for it to wait somewhere in the world, so it now lies on a Shattered Space wayshrine at the edge of Dazra's landing pad. The builder finds a flat spot for the shrine and stops if there is none.</li>
+<li><strong>A hatch in the rocks.</strong> The hidden passage ended as a hatch in the ground among rocks outside the city wall. It took ten placements to get there, told below in The hidden door.</li>
+<li><strong>Early access.</strong> Richard asked whether a player could visit Va'ruun'kai without starting the story. An option reveals the system early, and a Pilgrim's Token starts the right quest there if the story never brought you to Dazra.</li>
+</ul>
+<div class="pair"><figure class="shot"><a href="img/shot-24-0.6.2-pilgrims-note-on-the-landing-pad.webp" target="_blank" rel="noopener"><img src="img/shot-24-0.6.2-pilgrims-note-on-the-landing-pad.webp" width="1600" height="878" loading="lazy" alt="The finished mod puts the Pilgrim&#x27;s Note on a wayshrine near Dazra&#x27;s landing pad."></a><figcaption>The finished mod puts the Pilgrim's Note on a wayshrine near Dazra's landing pad.</figcaption></figure><figure class="shot"><a href="img/shot-25-0.6.2-hidden-passage-hatch.webp" target="_blank" rel="noopener"><img src="img/shot-25-0.6.2-hidden-passage-hatch.webp" width="1600" height="878" loading="lazy" alt="The hatch of the hidden passage lies among the rocks outside Dazra&#x27;s wall."></a><figcaption>The hatch of the hidden passage lies among the rocks outside Dazra's wall.</figcaption></figure></div>
+<h3>Getting around</h3>
+<ul>
+<li><strong>Citadel Lifts.</strong> Many of the game's elevators and ornate doors lead nowhere. Six Grand Foyer elevators have their working parts under the floor, and two Research elevators ride to a floor that was never built. Richard chose to turn dead doors into Citadel Lifts. Each one has a menu that says where you are and lists the other levels. The released mod has 22.</li>
+<li><strong>A device where there was no door.</strong> The Reactor Level had no dead door to reuse. Richard suggested a new object, and Claude built an Experimental Vortex Teleport Device from a Vortex pod placed against a wall.</li>
+<li><strong>Sealed Doors.</strong> The game's other doors to nowhere read Sealed Door and never open. They became activators with the door's model, after a first try let them open onto the void (see Doors to nowhere).</li>
+<li><strong>The way out is always marked.</strong> Richard's note after one test was "NEED A WAY OUT." The activity Exit the Scaled Citadel marks the exit or the level's lift. Ten Visit activities mark the Citadel's great rooms, because Richard said he had trouble finding his way back to them. He chose activities over new signs, which might not look native.</li>
+</ul>
+<div class="pair"><figure class="shot"><a href="img/shot-26-0.6.2-citadel-lift-menu.webp" target="_blank" rel="noopener"><img src="img/shot-26-0.6.2-citadel-lift-menu.webp" width="1600" height="878" loading="lazy" alt="The Citadel Lift&#x27;s menu lists every level and names the places on each."></a><figcaption>The Citadel Lift's menu lists every level and names the places on each.</figcaption></figure><figure class="shot"><a href="img/shot-28-0.6.2-vortex-teleport-device.webp" target="_blank" rel="noopener"><img src="img/shot-28-0.6.2-vortex-teleport-device.webp" width="1600" height="878" loading="lazy" alt="The Experimental Vortex Teleport Device stands in for an elevator on the Reactor Level."></a><figcaption>The Experimental Vortex Teleport Device stands in for an elevator on the Reactor Level.</figcaption></figure></div>
+<h3>Filling it</h3>
+<ul>
+<li><strong>Residents.</strong> Richard asked for a setting with friendly Va'ruun or hostile enemies. Friendly residents are copies of Dazra's own citizens, so their greetings follow the story. Prayer groups kneel at shrines, and about a hundred people sit on benches, many of them in the Speaker's Hall. Hostile mode brings Zealots, Vortex Phantoms and robots.</li>
+<li><strong>Fewer Residents.</strong> On the release day Richard asked whether slower PCs needed a lighter option. Fewer Residents keeps about a third of the people.</li>
+<li><strong>The pod hall.</strong> The level maps showed that most of the Reactor Level was a Vortex pod hall the player could only see through glass. Richard asked for a way in, and turned down zero gravity because gravity is set per cell. One pane of glass is gone, so you can step through onto the hall's catwalk. A short stair leads back up. A Pod Room Lights panel lights the hall the way the game's own power-up does.</li>
+<li><strong>Vortex Phantoms.</strong> Forty-eight pods hold a sleeping soldier. Open one, and a Vortex Phantom wakes and attacks. Richard then asked that nearby residents join the fight, or "they sit there and watch me fight the blue soldiers."</li>
+</ul>
+<div class="pair"><figure class="shot"><a href="img/shot-31-0.6.2-praying-residents-crusaders-hall.webp" target="_blank" rel="noopener"><img src="img/shot-31-0.6.2-praying-residents-crusaders-hall.webp" width="1600" height="878" loading="lazy" alt="Friendly residents kneel in prayer in the Crusader&#x27;s Hall."></a><figcaption>Friendly residents kneel in prayer in the Crusader's Hall.</figcaption></figure><figure class="shot"><a href="img/shot-29-0.6.2-inside-the-vortex-pod-hall.webp" target="_blank" rel="noopener"><img src="img/shot-29-0.6.2-inside-the-vortex-pod-hall.webp" width="1600" height="878" loading="lazy" alt="The player can now walk into the Vortex pod hall instead of looking at it through a window."></a><figcaption>The player can now walk into the Vortex pod hall instead of looking at it through a window.</figcaption></figure></div>
+<h3>Keeping it safe</h3>
+<ul>
+<li><strong>A museum, not a treasure room.</strong> The copy's rooms reset, so anything you can take comes back. The displays belong to House Va'ruun, so taking them is stealing. Containers are sealed, and there are no CredStiks, Digipicks or Memorial Helmets. Without that, the copy would be a credit farm.</li>
+<li><strong>The Gateway Endures.</strong> At the story's end the Citadel is destroyed. This option keeps the passage open, and Richard wrote its message: "Was the Scaled Citadel truly destroyed?" It became the default before release, because with it off a game past the ending saw nothing of the mod.</li>
+<li><strong>Players can see what it does.</strong> The log shows every lift ride, pop-up and alarm. Seventeen log rules checked the final test automatically.</li>
+</ul>
+</section>
+
+<section id="maps" class="cat" style="--h: 120">
+<h2>The maps</h2>
+<p>Halfway through, Claude taught the builder to save each level's walkable floor and everything placed on it.
+A short Python script then draws a map of each level from the plugin's own data. Richard called them "amazing".</p>
+<ul>
+<li><strong>What they show.</strong> Each map shows the floor you can walk on, shaded by height, with the Citadel Lift, the doors to other levels, the way out, prayer groups, seating and every resident. Room names come from the game's own wall signs and terminals.</li>
+<li><strong>What they were for.</strong> The maps showed that the Reactor Level's floor was in seventeen pieces and only the entrance rooms could be reached. That finding led to the pod hall opening.</li>
+<li><strong>What they can't show.</strong> Walls, furniture and art live in the game's meshes, which the script doesn't read. The maps show floors only.</li>
+</ul>
+<figure class="shot"><a href="img/vsc-1-MainLevel-Friendly.webp" target="_blank" rel="noopener"><img src="img/vsc-1-MainLevel-Friendly.webp" width="1323" height="1360" loading="lazy" alt="Overhead map of the copy&#x27;s Main Level with Friendly residents."></a><figcaption>The Main Level with Friendly residents. Green dots are residents, orange circles are prayer groups and blue circles are seated audiences. The purple diamond is the Citadel Lift and the red star is the way out to Dazra.</figcaption></figure>
+<div class="pair"><figure class="shot"><a href="img/vsc-1-MainLevel-Hostile.webp" target="_blank" rel="noopener"><img src="img/vsc-1-MainLevel-Hostile.webp" width="1323" height="1360" loading="lazy" alt="Overhead map of the Main Level with Hostile residents."></a><figcaption>The same level with Hostile residents, who are fewer and armed.</figcaption></figure><figure class="shot"><a href="img/vsc-3-ReactorLevel-Friendly.webp" target="_blank" rel="noopener"><img src="img/vsc-3-ReactorLevel-Friendly.webp" width="1136" height="1360" loading="lazy" alt="Overhead map of the Reactor Level."></a><figcaption>The Reactor Level. Its pod hall was out of reach in the game.</figcaption></figure></div>
+<div class="pair"><figure class="shot"><a href="img/vsc-2-ResearchLevel-Friendly.webp" target="_blank" rel="noopener"><img src="img/vsc-2-ResearchLevel-Friendly.webp" width="1151" height="1360" loading="lazy" alt="Overhead map of the Research Level."></a><figcaption>The Research Level, where elevators once rode to a floor that was never built.</figcaption></figure><figure class="shot"><a href="img/vsc-4-PalaceLevel-Friendly.webp" target="_blank" rel="noopener"><img src="img/vsc-4-PalaceLevel-Friendly.webp" width="1580" height="1322" loading="lazy" alt="Overhead map of the Palace Level."></a><figcaption>The Palace Level, with the Speaker's Gallery and Anasko's rooms.</figcaption></figure></div>
+<div class="pair"><figure class="shot"><a href="img/vsc-5-PinnaclePark-Friendly.webp" target="_blank" rel="noopener"><img src="img/vsc-5-PinnaclePark-Friendly.webp" width="1346" height="1360" loading="lazy" alt="Overhead map of Pinnacle Park."></a><figcaption>Pinnacle Park, the level whose lift took nine builds.</figcaption></figure><figure class="shot"><a href="img/vsc-3d-stack.webp" target="_blank" rel="noopener"><img src="img/vsc-3d-stack.webp" width="1600" height="1931" loading="lazy" alt="A 3-D view of all five levels&#x27; floors stacked as a tower."></a><figcaption>All five levels drawn in 3-D as one tower, with the walls removed.</figcaption></figure></div>
+</section>
+
+<section id="days" class="cat" style="--h: 300">
+<h2>Day by day</h2>
+<p>The work ran on six days spread over three weeks. The quiet days between were spent on the tools.</p>
+<figure class="flowfig"><div class="bars" role="img" aria-label="Builds per day"><div class="bar"><span class="day">2026-11-15</span><span class="track"><span class="fill" style="width: 14%"></span><span class="n">3</span></span><span class="what">0.0.1 to 0.0.3: the first copy of the Main Level, early access and the door outside the wall.</span></div><div class="bar"><span class="day">2026-11-16</span><span class="track"><span class="fill" style="width: 5%"></span><span class="n">1</span></span><span class="what">0.0.4: the arrival marker's missing Persistent flag.</span></div><div class="bar"><span class="day">2026-12-03</span><span class="track"><span class="fill" style="width: 5%"></span><span class="n">1</span></span><span class="what">0.0.5: the fixes from the first broken-parts audit.</span></div><div class="bar"><span class="day">2026-12-06</span><span class="track"><span class="fill" style="width: 24%"></span><span class="n">5</span></span><span class="what">0.0.6 to 0.0.10: The Gateway Endures, the door at Richard's spot, all five levels and the first lifts.</span></div><div class="bar"><span class="day">2026-12-07</span><span class="track"><span class="fill" style="width: 100%"></span><span class="n">21</span></span><span class="what">0.0.11 to 0.0.31: twenty-one builds, from lifts on every level to the Pinnacle Park fix.</span></div><div class="bar"><span class="day">2026-12-08</span><span class="track"><span class="fill" style="width: 19%"></span><span class="n">4</span></span><span class="what">0.6.0 to 0.7.0: the release audit, the final test and the release.</span></div></div><figcaption>The mod took 35 versions on six days of work. Each bar shows how many versions were built that day. More than half of them came on 2026-12-07, when Richard tested one build after another.</figcaption></figure>
+<ul>
+<li><strong>2026-11-15.</strong> Richard asked for the mod, and Claude planned it before writing any code. Richard approved, and three builds followed: a peaceful copy of the Main Level, early access to Va'ruun'kai, and a door moved outside the city wall.</li>
+<li><strong>2026-11-16.</strong> A log from another test showed a script error about the arrival marker. The builder had left out a Persistent flag that the game needs. Build 0.0.4 fixed it, and the builder now refuses to write such a marker without the flag.</li>
+<li><strong>2026-12-03.</strong> A broken-parts audit of 0.0.4 made 22 findings without anyone playing, 15 of them proven. Among them were the door turned 90 degrees and CredStiks that would refill forever. Build 0.0.5 fixed them.</li>
+<li><strong>2026-12-06.</strong> This was the first day of play. Richard asked for The Gateway Endures, measured a better spot for the door, and then asked for a way out and all five levels. The day's last build added the first Citadel Lift and failed on the Sealed Doors.</li>
+</ul>
+<div class="pair"><figure class="shot"><a href="img/shot-05-0.0.8-door-to-another-level.webp" target="_blank" rel="noopener"><img src="img/shot-05-0.0.8-door-to-another-level.webp" width="1600" height="878" loading="lazy" alt="Build 0.0.8 copied all five levels, joined by the game&#x27;s own level doors."></a><figcaption>Build 0.0.8 copied all five levels, joined by the game's own level doors.</figcaption></figure><figure class="shot"><a href="img/shot-06-0.0.8-grand-foyer.webp" target="_blank" rel="noopener"><img src="img/shot-06-0.0.8-grand-foyer.webp" width="1600" height="878" loading="lazy" alt="The copy&#x27;s Grand Foyer on the Main Level, in build 0.0.8."></a><figcaption>The copy's Grand Foyer on the Main Level, in build 0.0.8.</figcaption></figure></div>
+<ul>
+<li><strong>2026-12-07.</strong> Richard tested one build after another and Claude built twenty-one of them. The day brought lifts on every level, twice the residents, the maps, the pod hall, the hatch and the ten Visit activities. It ended with the Pinnacle Park lift and the words "IT WORKS!!"</li>
+<li><strong>2026-12-08.</strong> A second audit made 24 findings before release. Richard tested the fixed build with an old save that had never seen the mod, and it passed. The mod went to Nexus Mods and its source to GitHub after four review rounds.</li>
+</ul>
+</section>
+
+<section id="door" class="cat" style="--h: 80">
+<h2>The hidden door</h2>
+<p>Placing one door took ten tries. The data could not tell Claude where the ground was, and only Richard's eyes and
+console readings could.</p>
+<div class="frame"><table>
+<tr><th>Build</th><th>Where the door stood</th><th>What happened</th></tr>
+<tr><td>0.0.1 to 0.0.3</td><td>Beside the Keep, then on the city wall, computed from a wall block.</td><td>Nobody walked to it. An audit later found it turned 90 degrees.</td></tr><tr><td>0.0.6</td><td>The same spot on the wall.</td><td>It lay flat under rocks, and the marker pointed into an elevator. Richard stood where he wanted it and read his position.</td></tr><tr><td>0.0.7</td><td>Richard's spot, beside a large round tank.</td><td>"That worked!"</td></tr><tr><td>0.0.13 to 0.0.16</td><td>Set against the tank, then turned, then moved out.</td><td>One edge stood away, then the door sank into the tank. The tank isn't in the data, so each fit was a guess.</td></tr><tr><td>0.0.17</td><td>The same spot.</td><td>The door stood alone on a ridge far away. The cause is still unknown.</td></tr><tr><td>0.0.18</td><td>A rock outcropping Richard suggested.</td><td>It looked stuck on. Richard asked for a hatch in the ground.</td></tr><tr><td>0.0.19</td><td>A floor hatch at the outcropping.</td><td>It floated on the uneven ground. Richard picked a spot among the rocks.</td></tr><tr><td>0.0.20</td><td>Richard's spot, sunk 15 cm.</td><td>"New hatch looked great."</td></tr>
+</table></div>
+<ul>
+<li><strong>The ground isn't in the data.</strong> Near the rocks, Dazra's walk map lies about 19 m below the ground Richard stood on. A planned search for a flat spot could not run, so the heights came from Richard's console readings (player.getpos).</li>
+<li><strong>Claude computed when it should have asked.</strong> The first in-game test of the door was three weeks after the first build. The computed spot failed at once.</li>
+<li><strong>One mystery is still open.</strong> Several times the door turned up exactly 100 m west, 100 m south and 20 m higher than the build placed it. Nobody knows why. A script check moves it back, and the release notes list it as a known issue.</li>
+</ul>
+<div class="pair"><figure class="shot"><a href="img/shot-03-0.0.6-door-lying-flat-like-a-hatch.webp" target="_blank" rel="noopener"><img src="img/shot-03-0.0.6-door-lying-flat-like-a-hatch.webp" width="1600" height="878" loading="lazy" alt="Build 0.0.6 put the door lying flat and hidden under the rocks."></a><figcaption>Build 0.0.6 put the door lying flat and hidden under the rocks.</figcaption></figure><figure class="shot"><a href="img/shot-04-0.0.7-door-upright-among-rocks.webp" target="_blank" rel="noopener"><img src="img/shot-04-0.0.7-door-upright-among-rocks.webp" width="1600" height="878" loading="lazy" alt="Build 0.0.7 put the door upright at the spot Richard measured."></a><figcaption>Build 0.0.7 put the door upright at the spot Richard measured.</figcaption></figure></div>
+<div class="pair"><figure class="shot"><a href="img/shot-13-0.0.15-door-sunk-into-the-tank.webp" target="_blank" rel="noopener"><img src="img/shot-13-0.0.15-door-sunk-into-the-tank.webp" width="1600" height="873" loading="lazy" alt="After one turn too many the door sank into the round tank, with only its handle showing."></a><figcaption>After one turn too many the door sank into the round tank, with only its handle showing.</figcaption></figure><figure class="shot"><a href="img/shot-14-0.0.17-door-alone-on-a-ridge.webp" target="_blank" rel="noopener"><img src="img/shot-14-0.0.17-door-alone-on-a-ridge.webp" width="1600" height="879" loading="lazy" alt="In build 0.0.17 the door appeared alone on a ridge, far from where the build put it."></a><figcaption>In build 0.0.17 the door appeared alone on a ridge, far from where the build put it.</figcaption></figure></div>
+<div class="pair"><figure class="shot"><a href="img/shot-15-0.0.19-hatch-floating-on-uneven-ground.webp" target="_blank" rel="noopener"><img src="img/shot-15-0.0.19-hatch-floating-on-uneven-ground.webp" width="1600" height="882" loading="lazy" alt="The first hatch floated a little above the uneven ground."></a><figcaption>The first hatch floated a little above the uneven ground.</figcaption></figure><figure class="shot"><a href="img/shot-16-0.0.21-hatch-at-the-users-spot.webp" target="_blank" rel="noopener"><img src="img/shot-16-0.0.21-hatch-at-the-users-spot.webp" width="1600" height="878" loading="lazy" alt="The hatch finally sat flat at the spot Richard chose among the rocks."></a><figcaption>The hatch finally sat flat at the spot Richard chose among the rocks.</figcaption></figure></div>
+</section>
+
+<section id="sealed" class="cat" style="--h: 200">
+<h2>Doors to nowhere</h2>
+<p>Build 0.0.10 added the first Citadel Lift and labeled every other dead door Sealed Door. The test failed.</p>
+<ul>
+<li><strong>What Richard saw.</strong> A door marked Sealed Door opened onto the level's blank outer shell, a gray void.</li>
+<li><strong>Why.</strong> To make the name show, the builder cleared a flag that marks the door inaccessible. That flag is what kept the game's prop doors shut. A locked door still plays its opening animation.</li>
+<li><strong>The fix.</strong> From 0.0.11 every Sealed Door is an activator with the door's model, so it can't open at all. Using one shows "This door is sealed."</li>
+</ul>
+<div class="pair"><figure class="shot"><a href="img/shot-08-0.0.10-sealed-door-outer-shell.webp" target="_blank" rel="noopener"><img src="img/shot-08-0.0.10-sealed-door-outer-shell.webp" width="1600" height="863" loading="lazy" alt="Build 0.0.10&#x27;s Sealed Door opened onto the blank outer shell of the level."></a><figcaption>Build 0.0.10's Sealed Door opened onto the blank outer shell of the level.</figcaption></figure><figure class="shot"><a href="img/shot-32-0.6.2-sealed-door-marked.webp" target="_blank" rel="noopener"><img src="img/shot-32-0.6.2-sealed-door-marked.webp" width="1600" height="878" loading="lazy" alt="In the finished mod a door that goes nowhere is marked Sealed Door and stays shut."></a><figcaption>In the finished mod a door that goes nowhere is marked Sealed Door and stays shut.</figcaption></figure></div>
+<p>The same test showed the lift and the first residents working. Richard's verdict on the failed build was "Really
+great work though. It's fun."</p>
+<figure class="shot"><a href="img/shot-07-0.0.10-residents-in-grand-foyer.webp" target="_blank" rel="noopener"><img src="img/shot-07-0.0.10-residents-in-grand-foyer.webp" width="1600" height="875" loading="lazy" alt="The first Citadel residents walked through the Grand Foyer in build 0.0.10."></a><figcaption>The first Citadel residents walked through the Grand Foyer in build 0.0.10.</figcaption></figure>
+</section>
+
+<section id="looter" class="cat" style="--h: 320">
+<h2>The vanishing note</h2>
+<p>In the 0.0.15 test the wayshrine was empty and the quest never started.</p>
+<ul>
+<li><strong>The cause.</strong> Richard had an auto-loot mod installed. It picked the note up from 32 m away and put it in the inventory without opening it, so the note was never read.</li>
+<li><strong>How it was found.</strong> Richard asked whether the auto-looter had taken it, and the Papyrus log named the pickup.</li>
+<li><strong>The fix.</strong> While the note lies on the shrine it is a quest object, which auto-loot mods skip. Once it is picked up or read it becomes an ordinary note.</li>
+<li><strong>It had happened before.</strong> The same looter had emptied four "sealed" containers a few builds earlier. That exposed a bigger bug: the builder had never set the game's lock flag, so for eight builds all 214 sealed containers were open.</li>
+</ul>
+<figure class="shot"><a href="img/shot-12-0.0.15-empty-wayshrine-auto-loot.webp" target="_blank" rel="noopener"><img src="img/shot-12-0.0.15-empty-wayshrine-auto-loot.webp" width="1600" height="880" loading="lazy" alt="In build 0.0.15 the wayshrine stood empty, because an auto-loot mod had taken the note."></a><figcaption>In build 0.0.15 the wayshrine stood empty, because an auto-loot mod had taken the note.</figcaption></figure>
+</section>
+
+<section id="pinnacle" class="cat" style="--h: 280">
+<h2>The Pinnacle Park lift</h2>
+<p>This was the hardest bug, and it shows both what the AI did badly and how the evidence finally won.</p>
+<ul>
+<li><strong>The symptom.</strong> From the 0.0.21 test on, every ride to Pinnacle Park left Richard "in a tiny room with the only exit being the lift": the car of an elevator the game keeps out of service.</li>
+<li><strong>Build 0.0.22.</strong> Claude moved the arrival spot 4.5 m out of the car. Richard was still in the car.</li>
+<li><strong>Builds 0.0.23 and 0.0.24.</strong> Richard walked out with the console and found open floor in front of the doors, and the arrival moved there. He was still in the car.</li>
+<li><strong>Builds 0.0.25 and 0.0.26.</strong> Claude removed a wall plug that seals the doorway, then a low block that Richard spotted ("Could it be this empty display case?"). He was still in the car.</li>
+<li><strong>Builds 0.0.27 and 0.0.28.</strong> Claude made the script put the player back on the arrival marker, then wait for the level to load and check again for five seconds. The log said Richard stood 0.45 m from the marker while he stood in the car. He was still in the car.</li>
+<li><strong>Build 0.0.29.</strong> Richard said "Switch to the teleport device." The ride ended 30 m from the new device, by the old elevator, while the log said he was on the spot.</li>
+<li><strong>Build 0.0.30.</strong> Claude tried a marker with a new ID, and the ride landed at the device at once. But the device stood in a duct room cut off from the park.</li>
+<li><strong>Build 0.0.31.</strong> Richard asked whether the "broken" elevator could simply work as an elevator. It came back with a fresh marker in the lobby, and Richard wrote "IT WORKS!!"</li>
+</ul>
+<figure class="flowfig"><ol class="flow" aria-label="Why the ride kept ending in the car"><li><b>1. The save.</b><span>Richard's test save was made while build 0.0.21 was installed, before he ever entered the Citadel.</span></li><li><b>2. The old spot.</b><span>That save stored its own position for the lift's arrival marker, which then sat in the elevator doorway.</span></li><li><b>3. The moves.</b><span>Builds 0.0.22 to 0.0.29 moved the marker in the plugin, again and again.</span></li><li><b>4. The game.</b><span>On loading, the game used the save's stored spot, not the plugin's. Every ride ended in the car.</span></li><li><b>5. The new ID.</b><span>Build 0.0.30 used a marker with a new ID. The save had no spot for it, so the plugin's spot won.</span></li></ol><figcaption>The cause in five steps. A save keeps the position of every persistent marker of the mod that it has seen, even one the player never went near. Moving that marker in a new build changes nothing for that save. Claude proved this on 2026-12-08 by reading the save with sf-save-reader.</figcaption></figure>
+<div class="pair"><figure class="shot"><a href="img/shot-19-0.0.22-shut-inside-the-elevator-car.webp" target="_blank" rel="noopener"><img src="img/shot-19-0.0.22-shut-inside-the-elevator-car.webp" width="1600" height="867" loading="lazy" alt="Build 0.0.22 still left the player shut inside the elevator car."></a><figcaption>Build 0.0.22 still left the player shut inside the elevator car.</figcaption></figure><figure class="shot"><a href="img/shot-20-0.0.25-the-low-block-in-front-of-the-doors.webp" target="_blank" rel="noopener"><img src="img/shot-20-0.0.25-the-low-block-in-front-of-the-doors.webp" width="1600" height="882" loading="lazy" alt="Richard spotted a low display case in front of the lift doors, which was real but not the cause."></a><figcaption>Richard spotted a low display case in front of the lift doors, which was real but not the cause.</figcaption></figure></div>
+<div class="pair"><figure class="shot"><a href="img/shot-21-0.0.30-vortex-device-in-pinnacle-park.webp" target="_blank" rel="noopener"><img src="img/shot-21-0.0.30-vortex-device-in-pinnacle-park.webp" width="1600" height="853" loading="lazy" alt="Build 0.0.30&#x27;s new marker worked, but the device stood in a duct room cut off from the park."></a><figcaption>Build 0.0.30's new marker worked, but the device stood in a duct room cut off from the park.</figcaption></figure><figure class="shot"><a href="img/shot-27-0.6.2-pinnacle-park-view.webp" target="_blank" rel="noopener"><img src="img/shot-27-0.6.2-pinnacle-park-view.webp" width="1600" height="878" loading="lazy" alt="With the elevator working again, Pinnacle Park opens up as the game intended."></a><figcaption>With the elevator working again, Pinnacle Park opens up as the game intended.</figcaption></figure></div>
+<ul>
+<li><strong>The log misled.</strong> The script measured the distance to wherever the game kept the marker, not to the spot in the plugin. It said "on the spot" because the marker and the player were both in the car.</li>
+<li><strong>Four builds fixed the wrong thing.</strong> The plug, the block, the position correction and the five-second check were aimed at a cause that wasn't there.</li>
+<li><strong>Lessons became rules.</strong> Test from a save made before the mod was ever installed. Ask which save a test loaded, and read that save. After two failed fixes for one symptom, stop and list the assumptions. The release build now stops if a persistent object moved since the last release.</li>
+</ul>
+</section>
+
+<section id="bugs" class="cat" style="--h: 160">
+<h2>Other bugs</h2>
+<p>Most problems took one build to fix once the evidence came back.</p>
+<ul>
+<li><strong>The pod alarm found no one.</strong> In 0.0.19 opening a pod woke a Phantom, but the residents nearby just watched. The log said 0 residents within 40 m. The game swaps each resident onto a temporary copy of its record at runtime, so a search by record never matched. In 0.0.20 every resident links to one marker instead, and the alarm asks the marker.</li>
+<li><strong>The arrival marker had no flag.</strong> In the first builds the arrival marker lacked the Persistent flag. The game would have advanced the quest but left the player standing in Dazra. A log checker found it in a log from another test, before anyone walked to the door.</li>
+<li><strong>Elevators to a floor never built.</strong> Build 0.0.9 switched every elevator on. Two Research elevators then rode to a floor the game never finished, and Richard ended up in a car facing gray space. They became lift doors in 0.0.12.</li>
+<li><strong>A wall that hurt.</strong> On the Research Level Richard had to pass a Vortex wall that hurt him and threw him back. Some Vortex walls sat on ordinary layers, so the filter missed them. Build 0.0.12 dropped all 168.</li>
+<li><strong>Sitters inside benches.</strong> Some residents sat through the top of a bench or in mid-air, because a few bench pieces have their seats in odd places. Those pieces were left out.</li>
+<li><strong>A hole in the floor.</strong> The game opens the Crusader's Hall floor for a story moment and fills it later. The copy kept the hole until 0.0.23 put the floor back.</li>
+</ul>
+<div class="pair"><figure class="shot"><a href="img/shot-09-0.0.11-vortex-wall-research-level.webp" target="_blank" rel="noopener"><img src="img/shot-09-0.0.11-vortex-wall-research-level.webp" width="1600" height="878" loading="lazy" alt="A Vortex wall on the Research Level hurt the player and threw them back, so every Vortex wall was dropped."></a><figcaption>A Vortex wall on the Research Level hurt the player and threw them back, so every Vortex wall was dropped.</figcaption></figure><figure class="shot"><a href="img/shot-10-0.0.11-secure-access-door-research-level.webp" target="_blank" rel="noopener"><img src="img/shot-10-0.0.11-secure-access-door-research-level.webp" width="1600" height="871" loading="lazy" alt="A red Secure Access door that only a lockdown computer could open became an ordinary door."></a><figcaption>A red Secure Access door that only a lockdown computer could open became an ordinary door.</figcaption></figure></div>
+<div class="pair"><figure class="shot"><a href="img/shot-18-0.0.21-resident-sitting-through-bench.webp" target="_blank" rel="noopener"><img src="img/shot-18-0.0.21-resident-sitting-through-bench.webp" width="1600" height="874" loading="lazy" alt="A resident sat with the bench through her body, so those bench pieces were left out."></a><figcaption>A resident sat with the bench through her body, so those bench pieces were left out.</figcaption></figure><figure class="shot"><a href="img/shot-30-0.6.2-vortex-phantom-soldiers.webp" target="_blank" rel="noopener"><img src="img/shot-30-0.6.2-vortex-phantom-soldiers.webp" width="1600" height="878" loading="lazy" alt="Opening a Vortex pod wakes a Phantom, and with Friendly residents the people nearby join the fight."></a><figcaption>Opening a Vortex pod wakes a Phantom, and with Friendly residents the people nearby join the fight.</figcaption></figure></div>
+</section>
+
+<section id="testing" class="cat" style="--h: 230">
+<h2>How we tested</h2>
+<p>Every claim about the mod was tested in the game by Richard or checked against a log or a save. A test session ran
+like this.</p>
+<ol class="steps">
+<li><strong>The build is handed over.</strong> Claude built the zip, ran the checks and passed it to Richard, retiring the previous build.</li>
+<li><strong>The plan is a page.</strong> Each build had a test plan made by sf-test-plan, a local page of checks that Richard ticked as he played. It grew from 19 checks to 128.</li>
+<li><strong>The save fits the test.</strong> Richard chose a save to suit the checks: one past the Citadel's fall, a new character, or an old one.</li>
+<li><strong>Screenshots and console readings are the evidence.</strong> Richard took screenshots and used console commands such as player.getpos to read positions, and pasted them into the chat.</li>
+<li><strong>The logs come back.</strong> The log collector packed the Papyrus log and a save. Claude checked the log against the mod's rules with papyrus-log-check and checked the save.</li>
+<li><strong>The results are written up.</strong> Claude drafted a results row for each test, and Richard approved it before it was recorded.</li>
+</ol>
+<ul>
+<li><strong>Fourteen results rows.</strong> The records hold 14 rows: 6 passed, 5 failed and 3 partly passed. Other tests were reported only in the chat with screenshots.</li>
+<li><strong>A rule from the busiest day.</strong> Twice on 2026-12-07 Claude built a new version while Richard was still testing the old one. Richard set a rule: "Don't start building a new version until I tell you I'm done testing." After that, findings became source fixes, built once at the end of each test.</li>
+<li><strong>The final test.</strong> Build 0.6.2 passed on 2026-12-08 in two sessions, with an old level-82 save that never had the mod. Both logs showed 0 script errors. Richard's verdict was "Everything worked."</li>
+</ul>
+<figure class="shot"><a href="img/shot-17-0.0.21-reactor-level-lift-menu.webp" target="_blank" rel="noopener"><img src="img/shot-17-0.0.21-reactor-level-lift-menu.webp" width="1600" height="872" loading="lazy" alt="The Citadel Lift menu on the Reactor Level in build 0.0.21, whose last button was reworded after this test."></a><figcaption>The Citadel Lift menu on the Reactor Level in build 0.0.21, whose last button was reworded after this test.</figcaption></figure>
+</section>
+
+<section id="release" class="cat" style="--h: 100">
+<h2>Release</h2>
+<p>Before release the mod went through an audit, a release build, the store pages and two code reviews.</p>
+<ul>
+<li><strong>A second audit.</strong> A broken-parts audit of 0.0.31 made 24 findings, 13 of them proven. The worst was found only by a second AI pass that was given no hint of the first pass's conclusions: ten copied computers kept menus, and one could set the real finale's stages. Others were a way back that nothing marked, Digipicks and helmets that refilled, and docs that still described a test build.</li>
+<li><strong>Richard decided.</strong> He said yes to every fix, chose to drop only the Digipicks and the Memorial Helmets, and corrected one wrong finding: "elevators in the mod that were not our own DID work."</li>
+<li><strong>A release build.</strong> Build 0.7.0 recorded where every one of its 83 persistent objects stands. A future update that moves one will stop its own build, because saves keep the old spot.</li>
+<li><strong>The Nexus page.</strong> Richard wrote the description's introduction and took the screenshots. Claude made the banner, covers and captioned gallery. Richard uploaded it to <a href="https://www.nexusmods.com/starfield/mods/19072" target="_blank" rel="noopener">Nexus Mods</a> on 2026-12-08 and wrote in its known issues: "Please be kind."</li>
+<li><strong>The source on GitHub.</strong> The <a href="https://github.com/taosecurity/VisitTheScaledCitadel" target="_blank" rel="noopener">source</a> went up after four rounds of code and security review. The security review found nothing. The code review found six blocking problems, all in the docs and build files. Two of them were in text that an earlier round's fix had added.</li>
+<li><strong>Byte for byte.</strong> Fresh copies of the public source, built with none of our private tools nearby, wrote the released plugin byte for byte. Anyone can check the download against the source.</li>
+</ul>
+<figure class="shot"><a href="img/shot-02-0.0.6-gateway-endures-popup.webp" target="_blank" rel="noopener"><img src="img/shot-02-0.0.6-gateway-endures-popup.webp" width="1600" height="878" loading="lazy" alt="The Gateway Endures pop-up from the first test of the option."></a><figcaption>The Gateway Endures pop-up from the first test of the option.</figcaption></figure>
+</section>
+
+<section id="skeptic" class="cat" style="--h: 190">
+<h2>For the skeptic</h2>
+<p>This section is for a reader who doubts the AI. It lists what went wrong, what only the human could do and how the
+claims were checked.</p>
+<h3>What the AI got wrong</h3>
+<ul>
+<li><strong>It chased the wrong cause for nine builds.</strong> On the Pinnacle Park lift Claude kept finding plausible physical causes. The strongest clue was in hand at build 0.0.27, and three more builds went by before Claude tested the real cause. Richard, not Claude, found the idea that ended it.</li>
+<li><strong>It read the wrong save.</strong> One diagnosis used the save written after a session instead of the save the test had loaded. Richard's remark that his character had never entered the Citadel exposed it.</li>
+<li><strong>It built while Richard was testing.</strong> It retired the build Richard was playing, twice in one day, until he set a rule.</li>
+<li><strong>It computed what it should have measured.</strong> The first door spot was computed from a wall block and hidden under rocks. Three more builds guessed the shape of a tank that isn't in the data.</li>
+<li><strong>It broke what it touched.</strong> Clearing a flag for a nicer door name made Sealed Doors open onto the void. A device it built had no script, which Claude had meant to check and didn't.</li>
+<li><strong>It claimed what it hadn't checked.</strong> For eight builds the notes said 76 containers were locked, but none were. The first four builds' notes call things proven that no one had seen in the game.</li>
+<li><strong>It relayed a wrong finding.</strong> The release audit said five elevators never worked and retired them. Richard had ridden them.</li>
+<li><strong>It leaked and drifted.</strong> Audits caught store text that described an old build and player text that named an unreleased mod. A review caught code comments that named private files.</li>
+<li><strong>Its fixes needed fixes.</strong> One review round found blocking problems in text that the previous round's fix had added.</li>
+<li><strong>Two mysteries remain.</strong> Nobody knows why the door sometimes appears 100 m away, or why one door model lay flat in one build and stood upright in the next.</li>
+</ul>
+<h3>What only Richard could do</h3>
+<ul>
+<li><strong>He had the idea and the taste.</strong> Every feature traces to a request or a choice of his, from The Gateway Endures and its message to the pod alarm.</li>
+<li><strong>He measured the world.</strong> The door's spot, the hatch's spot and the floor in front of the elevator came from his console readings, because the data could not show them.</li>
+<li><strong>He played every test.</strong> Richard tested twenty-five builds in the game, and no log or check replaced that.</li>
+<li><strong>He corrected the AI.</strong> He ended the Pinnacle Park hunt, caught the wrong elevator finding and set the testing rule.</li>
+</ul>
+<h3>How the claims were checked</h3>
+<ul>
+<li><strong>Logs.</strong> Every script writes its decisions to the Papyrus log, and log rules checked each session automatically.</li>
+<li><strong>Saves.</strong> The save reader showed what the game had actually stored, which settled the hardest bug.</li>
+<li><strong>Checks that stop the build.</strong> The builder refuses links back to the real Citadel, lifts without scripts, markers off the walkable floor and moved persistent objects.</li>
+<li><strong>Two audits and four review rounds.</strong> Each found real problems, and each is summarized above with what it found.</li>
+<li><strong>A repeatable build.</strong> The public source rebuilds the released plugin byte for byte.</li>
+</ul>
+<h3>What it cost and what it didn't share</h3>
+<ul>
+<li><strong>Six days and 35 versions.</strong> The mod took six days of work across three weeks, 35 versions, 25 tests in the game, two audits and four review rounds. The AI's work ran across at least eight Claude Code sessions, because a long session fills its memory and has to be saved and resumed.</li>
+<li><strong>No game code.</strong> The mod ships no Bethesda models, textures, sounds or scripts. Its plugin holds records copied from Shattered Space's data that point at the game's own files, so it needs the expansion installed. Its archive holds only the mod's seven compiled scripts.</li>
+<li><strong>Still open.</strong> The code review of the source raised five suspected script problems that are left for version 0.7.1, because the released scripts had to stay as released. They are suspicions until a test shows them.</li>
+</ul>
+</section>
+
+<section id="yourself" class="cat" style="--h: 140">
+<h2>Doing this yourself</h2>
+<p>The method works for any mod, large or small. These steps are the ones that paid off here.</p>
+<ol class="steps">
+<li><strong>Start with the rules.</strong> Tell the agent what must never happen, such as "no edits to the game's records" and "don't break the story". Ask it to plan before it writes code.</li>
+<li><strong>Read the data first.</strong> Let the agent look up the game's records with <a href="https://github.com/taosecurity/sf-mod-check" target="_blank" rel="noopener">sf-mod-check</a> before it designs anything. The Citadel's dead doors and elevators were found that way.</li>
+<li><strong>Build with code.</strong> A builder on <a href="https://github.com/taosecurity/BuildKit" target="_blank" rel="noopener">BuildKit</a> and Mutagen, run by <a href="https://github.com/taosecurity/sf-mod-build" target="_blank" rel="noopener">sf-mod-build</a>, makes every build repeatable and lets the build stop itself on mistakes.</li>
+<li><strong>Log everything.</strong> Give every script log lines and a debug switch, then check each test's log with <a href="https://github.com/taosecurity/papyrus-log-check" target="_blank" rel="noopener">papyrus-log-check</a>.</li>
+<li><strong>Test from a plan.</strong> Give each build a plan with <a href="https://github.com/taosecurity/sf-test-plan" target="_blank" rel="noopener">sf-test-plan</a> and collect the logs with <a href="https://github.com/taosecurity/sf-log-collector" target="_blank" rel="noopener">sf-log-collector</a>.</li>
+<li><strong>Measure what the data can't show.</strong> Use console readings for spots on the ground. Don't let the agent guess them.</li>
+<li><strong>When the game and the plugin disagree, read the save.</strong> <a href="https://github.com/taosecurity/sf-save-reader" target="_blank" rel="noopener">sf-save-reader</a> shows what the game actually kept.</li>
+<li><strong>Audit, then review.</strong> Run a broken-parts audit before release and two code reviews before the source goes public.</li>
+</ol>
+<p>The <a href="https://taosecurity.github.io/starfield-pmt-guide/" target="_blank" rel="noopener">Using Richard's Public Modding Tools</a> guide covers
+each tool task by task, by hand or with an AI agent, and <a href="https://github.com/taosecurity/starfield-agent" target="_blank" rel="noopener">starfield-agent</a> holds working rules for an agent.</p>
+</section>
+
+<section id="credits" class="cat" style="--h: 260">
+<h2>Credits and links</h2>
+<p>Many people made this possible.</p>
+<ul>
+<li><strong>Segvirion.</strong> Segvirion's <a href="https://www.reddit.com/r/NoSodiumStarfield/comments/1xx2p8k/the_majestic_beauty_of_the_scaled_citadel/" target="_blank" rel="noopener">r/NoSodiumStarfield post</a> asked for a chance to explore the Citadel at a leisurely pace.</li>
+<li><strong>Nexus mod 11930.</strong> <a href="https://www.nexusmods.com/starfield/mods/11930" target="_blank" rel="noopener">Nexus mod 11930</a> copies the Crusader's Hall for after the main quest. It is related work, and nothing of it is used here.</li>
+<li><strong>Mutagen.</strong> The Mutagen team's <a href="https://github.com/Mutagen-Modding/Mutagen" target="_blank" rel="noopener">Mutagen</a> reads and writes the plugin.</li>
+<li><strong>Bethesda Game Studios.</strong> Bethesda made Starfield, Shattered Space and the Creation Kit. The Creation Kit's Papyrus compiler built the scripts.</li>
+<li><strong>Claude.</strong> <a href="https://www.anthropic.com/claude" target="_blank" rel="noopener">Claude</a>, Anthropic's AI model, designed, coded and tested the mod with Richard in <a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a>, and drafted this page.</li>
+<li><strong>The mod.</strong> Visit the Scaled Citadel is on <a href="https://www.nexusmods.com/starfield/mods/19072" target="_blank" rel="noopener">Nexus Mods</a>, and its source is on <a href="https://github.com/taosecurity/VisitTheScaledCitadel" target="_blank" rel="noopener">GitHub</a> under the MIT License.</li>
+</ul>
+</section>
+
+<footer>
+  <p><a href="https://github.com/taosecurity" target="_blank" rel="noopener">Richard Bejtlich</a> of Richard Presents Starfield Essentials made this page: <a href="https://www.youtube.com/@RichardBejtlich" target="_blank" rel="noopener">youtube.com/@RichardBejtlich</a>.</p>
+  <p>This is an unofficial page, not made or endorsed by Bethesda. Starfield is a trademark of ZeniMax Media. The screenshots are Richard's, taken in the game during testing.</p>
+  <p>The source is at <a href="https://github.com/taosecurity/starfield-how-we-built-scaled-citadel" target="_blank" rel="noopener">github.com/taosecurity/starfield-how-we-built-scaled-citadel</a>.</p>
+</footer>
+</main>
+</div>
+<script>
+(function () {
+  'use strict';
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  function start() {
+    var menu = document.querySelector('[data-spy]') || document.querySelector('.toc');
+    if (!menu) return;
+    var sel = menu.getAttribute('data-spy') || 'a[href^="#"]';
+    var line = parseFloat(menu.getAttribute('data-spy-line'));
+    if (!(line >= 0)) line = 100;
+    var found;
+    try { found = [].slice.call(menu.querySelectorAll(sel)); } catch (err) { return; }
+    function byId(raw) {
+      var el = document.getElementById(raw);
+      if (!el) { try { el = document.getElementById(decodeURIComponent(raw)); } catch (err) { el = null; } }
+      return el;
+    }
+    var pairs = [], targets = [];
+    found.forEach(function (a) {
+      var href = a.getAttribute('href') || '';
+      if (href.charAt(0) !== '#' || href.length < 2) return;
+      var t = byId(href.slice(1));
+      if (!t) return;
+      pairs.push({ a: a, t: t });
+      if (targets.indexOf(t) < 0) targets.push(t);
+    });
+    if (!targets.length) return;
+    targets.sort(function (x, y) { return x.compareDocumentPosition(y) & 4 ? -1 : 1; });
+    function shown(t) { return t.getClientRects().length > 0; }
+    function hashSection(vis) {
+      var el = location.hash.length > 1 ? byId(location.hash.slice(1)) : null;
+      while (el && vis.indexOf(el) < 0) el = el.parentElement;
+      if (!el) return null;
+      var r = el.getBoundingClientRect();
+      return r.top < window.innerHeight && r.bottom > 0 ? el : null;
+    }
+    var current, queued = false;
+    function update() {
+      queued = false;
+      var vis = targets.filter(shown), cur = null;
+      if (vis.length) {
+        cur = vis[0];
+        for (var i = 0; i < vis.length; i++) { if (vis[i].getBoundingClientRect().top <= line) cur = vis[i]; }
+        var h = document.documentElement.scrollHeight;
+        var bottom = h > window.innerHeight && Math.ceil(window.innerHeight + window.scrollY) >= h - 4;
+        if (bottom) {
+          var jumped = hashSection(vis);
+          cur = jumped && vis.indexOf(jumped) > vis.indexOf(cur) ? jumped : vis[vis.length - 1];
+        }
+      }
+      if (cur === current) return;
+      current = cur;
+      pairs.forEach(function (p) {
+        var on = p.t === cur;
+        p.a.classList.toggle('active', on);
+        if (on) p.a.setAttribute('aria-current', 'location'); else p.a.removeAttribute('aria-current');
+      });
+    }
+    function queue() { if (!queued) { queued = true; requestAnimationFrame(update); } }
+    window.addEventListener('hashchange', queue);
+    window.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue);
+    window.addEventListener('load', queue);
+    if ('ResizeObserver' in window) new ResizeObserver(queue).observe(document.body);
+    if ('MutationObserver' in window) {
+      var mo = new MutationObserver(queue);
+      targets.forEach(function (t) { mo.observe(t, { attributes: true, attributeFilter: ['hidden', 'class', 'style'] }); });
+    }
+    window.houseSpy = { refresh: queue };
+    update();
+  }
+})();
+</script>
+</body>
+</html>
