@@ -18,12 +18,12 @@
   "assets/story.396ad532ba.css",
   "index.html"
  ],
- "fingerprint": "sha256:8ea21d75cbc5efe30f74a2d38cf48f992f1d7d626695d198af737f8a9101cc5f",
+ "fingerprint": "sha256:63871dca823b281d8760fd3feb7ac255ee599d0a66c94dc2be159a536bde6515",
  "kit": "1",
  "pages": {
   "index.html": {
    "date": "2026-12-17",
-   "hash": "e3c4e21275537d4d7cf60541f1b5f202202c4c6972926a6ee3129be78fa1e9c3"
+   "hash": "532ca8c9e31fa7a2f33fa7d222548f559cc6f81b5ffff6a9f96cb2246d4f99d8"
   }
  },
  "schema": 1
