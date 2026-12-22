@@ -2,7 +2,7 @@
 
 This repository is a static GitHub Pages site with one page.
 
-- `index.html` is the whole page. Its CSS and scripts are files in `assets/` (names end in a content hash): `spy.*.js` lights the menu link of the section in view, and `menu-toggle.*.js` adds the button that hides the menu. It loads nothing from other sites.
+- `index.html` is the whole page. Its CSS and scripts are files in `assets/` (names end in a content hash): `spy.*.js` lights the menu link of the section in view, `menu-toggle.*.js` adds the button that hides the menu, and `kit.*.js` runs the Copy buttons on any command blocks. It loads nothing from other sites.
 - `img/` holds the screenshots (`shot-*.webp`) and the level maps (`vsc-*.webp`) the page shows.
 - `.nojekyll` makes GitHub Pages serve the files as they are.
 
