@@ -8,6 +8,13 @@
   "story.css": "assets/story.396ad532ba.css"
  },
  "csp": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'",
+ "facts": {
+  "counts": [
+   "5 levels",
+   "35 versions"
+  ],
+  "game": "1.16.244"
+ },
  "files": [
   ".nojekyll",
   "assets/house.1b1444414a.css",
@@ -18,12 +25,12 @@
   "assets/story.396ad532ba.css",
   "index.html"
  ],
- "fingerprint": "sha256:c51fec7073381b02ae4df630daa48fcf0490d945cdd4dbfefe72c246c0621ebc",
+ "fingerprint": "sha256:57069950c940fe4b29db79c0defd475ce544bcf1596937070bda8573ad338905",
  "kit": "1",
  "pages": {
   "index.html": {
-   "date": "2026-12-21",
-   "hash": "2feb799d957dc0c08adb38c51449b1b1451d7c5d819c1e17ab8c5c521c0b48f0"
+   "date": "2026-12-24",
+   "hash": "6f1a50ff0d9c494b6613cdc3f0db5976d66cc96af95051e5c5c7a6ab698c940d"
   }
  },
  "schema": 1
